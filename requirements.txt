@@ -1,0 +1,11 @@
+comtypes
+mss
+numpy
+Pillow
+psutil
+pycaw
+pywin32
+requests
+screen-brightness-control
+sounddevice
+websockets

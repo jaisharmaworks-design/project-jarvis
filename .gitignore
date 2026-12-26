@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.log
+__pycache__/
+*.pyc
+venv_stable/
+.venv/
+desktop/node_modules/
+persona_config.json
+JARVIS_Vault/
+.tmp_*
+dist/
+out/

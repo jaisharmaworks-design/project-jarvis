@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <title>JARVIS Cursor Overlay</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      pointer-events: none;
+      user-select: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    #overlay-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 140ms ease-out;
+    }
+    #overlay-root.visible {
+      opacity: 1;
+    }
+    #highlight-box {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border: 2px solid rgba(34, 211, 238, 0.9);
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 140ms ease-out, width 100ms ease-out, height 100ms ease-out, transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #highlight-box.visible {
+      opacity: 1;
+    }
+    #highlight-box.tone-amber {
+      border-color: rgba(245, 158, 11, 0.92);
+      background: rgba(245, 158, 11, 0.09);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+    }
+    #highlight-box.tone-rose {
+      border-color: rgba(244, 63, 94, 0.94);
+      background: rgba(244, 63, 94, 0.1);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.3);
+    }
+    #cursor-anchor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      opacity: 0;
+      transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out;
+    }
+    #cursor-anchor.instant {
+      transition: opacity 140ms ease-out;
+    }
+    #cursor-anchor.drawing #click-ripple {
+      opacity: 0.55;
+      transform: scale(0.95);
+    }
+    #cursor-anchor.visible {
+      opacity: 1;
+    }
+    #cursor-svg {
+      display: block;
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+    }
+    #click-ripple {
+      position: absolute;
+      top: -12px;
+      left: -12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(34, 211, 238, 0.95);
+      opacity: 0;
+      transform: scale(0.35);
+      pointer-events: none;
+    }
+    #click-ripple.pulse {
+      animation: ripple-ring 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    #click-ripple.tone-amber {
+      border-color: rgba(245, 158, 11, 0.95);
+    }
+    #click-ripple.tone-rose {
+      border-color: rgba(244, 63, 94, 0.95);
+    }
+    @keyframes ripple-ring {
+      0% {
+        opacity: 0.95;
+        transform: scale(0.35);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.9);
+      }
+    }
+    #status-pill {
+      position: absolute;
+      top: 22px;
+      left: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      color: #ecfeff;
+      background: rgba(6, 12, 24, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.65);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translate3d(0, 2px, 0);
+      transition: opacity 140ms ease-out, transform 140ms ease-out;
+    }
+    #status-pill.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    #status-pill.tone-cyan {
+      color: #ecfeff;
+      border-color: rgba(34, 211, 238, 0.7);
+    }
+    #status-pill.tone-amber {
+      color: #fef3c7;
+      border-color: rgba(245, 158, 11, 0.75);
+    }
+    #status-pill.tone-rose {
+      color: #ffe4e6;
+      border-color: rgba(244, 63, 94, 0.8);
+    }
+    #pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22d3ee;
+      flex-shrink: 0;
+    }
+    #status-pill.tone-amber #pill-dot {
+      background: #f59e0b;
+    }
+    #status-pill.tone-rose #pill-dot {
+      background: #f43f5e;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay-root">
+    <div id="highlight-box"></div>
+    <div id="cursor-anchor">
+      <div id="click-ripple"></div>
+      <svg id="cursor-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path id="cursor-fill" d="M3 2.5L22.5 12.2L13.4 14.9L10.3 23.8L3 2.5Z" fill="#22d3ee" stroke="#08101c" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <div id="status-pill" class="tone-cyan">
+        <span id="pill-dot"></span>
+        <span id="pill-text"></span>
+      </div>
+    </div>
+  </div>
+  <script src="overlay.js"></script>
+</body>
+</html>
